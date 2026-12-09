@@ -1,8 +1,5 @@
 {
   "name": "idea-dump",
   "private": true,
-  "type": "module",
-  "dependencies": {
-    "@anthropic-ai/sdk": "^1.19.0"
-  }
+  "type": "module"
 }

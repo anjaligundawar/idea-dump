@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#D8EDF5">
-<meta name="description" content="Dump ideas fast by typing or talking. Claude tidies each one into a title, a category and short points.">
+<meta name="description" content="Dump ideas fast by typing or talking. Gemini tidies each one into a title, a category and short points.">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -288,7 +288,7 @@ button{cursor:pointer;background:none;border:0}
   </section>
 
   <div class="toast" id="toast" hidden><span id="toast-t"></span><button type="button" id="toast-b"></button></div>
-  <form class="code-row rename-row" id="code-row" hidden autocomplete="off"><span class="label">Enter your app passcode so Claude can tidy</span><div><input id="code-in" type="password" aria-label="App passcode" enterkeyhint="done"><button type="submit">SAVE</button></div></form>
+  <form class="code-row rename-row" id="code-row" hidden autocomplete="off"><span class="label">Enter your app passcode to turn on tidying</span><div><input id="code-in" type="password" aria-label="App passcode" enterkeyhint="done"><button type="submit">SAVE</button></div></form>
   <input type="file" id="file" accept="image/*" hidden>
  </div>
 </div>
@@ -330,7 +330,7 @@ const spark=`<svg class="spark pink-glow" viewBox="0 0 24 24" style="width:11px;
 function card(i){
  return `<div class="idea blueprint-card" role="button" tabindex="0" data-open="${esc(i.id)}">
   <span class="emb charm-badge">${clover}</span>
-  <span><span class="t">${esc(i.title||i.raw)}</span><span class="c">${tidyingIds.has(i.id)?'<span class="tidy"><i></i>Claude is tidying</span>':esc(i.category)}${i.ex?'<span class="ex">EXAMPLE</span>':''}</span></span>
+  <span><span class="t">${esc(i.title||i.raw)}</span><span class="c">${tidyingIds.has(i.id)?'<span class="tidy"><i></i>tidying</span>':esc(i.category)}${i.ex?'<span class="ex">EXAMPLE</span>':''}</span></span>
   <span class="right"><button class="star${i.starred?' on':''}" type="button" data-star="${esc(i.id)}" aria-label="Star" aria-pressed="${!!i.starred}">${starSvg}</button><span class="date">${fmt(i.created)}</span></span>
  </div>`}
 
@@ -370,7 +370,7 @@ function renderDetail(){
   <div class="d-head">
    <div class="d-title poster-title" id="d-title" contenteditable="${i.ex?'false':'true'}" spellcheck="false">${esc(i.title||i.raw)}</div>
    <button class="star d-star${i.starred?' on':''}" type="button" data-star="${esc(i.id)}" aria-label="Star" aria-pressed="${!!i.starred}">${starSvg}</button>
-   <div class="d-meta"><span class="label">Date · ${fmt(i.created)} ${new Date(i.created).getFullYear()}</span>${i.ex?'<span class="ex">EXAMPLE</span>':''}${tidyingIds.has(i.id)?'<span class="label tidy"><i></i>Claude is tidying</span>':''}</div>
+   <div class="d-meta"><span class="label">Date · ${fmt(i.created)} ${new Date(i.created).getFullYear()}</span>${i.ex?'<span class="ex">EXAMPLE</span>':''}${tidyingIds.has(i.id)?'<span class="label tidy"><i></i>tidying</span>':''}</div>
    <div class="chipsel" role="group" aria-label="Category">${st.names.map((n,ix)=>`<button type="button" class="${catIndex(i.category)===ix?'on':''}" data-setcat="${ix}">${esc(n)}</button>`).join('')}</div>
   </div>
   <div class="blueprint-card notes">
@@ -387,7 +387,7 @@ function renderDetail(){
    </div>
   </div>
   ${i.img?'<div class="media-tools"><button type="button" id="img-swap">REPLACE</button><button type="button" id="img-del">REMOVE</button></div>':''}
-  <div class="acts"><button type="button" id="copy-idea">Copy idea</button>${!i.ex&&ai&&i.raw?'<button type="button" id="retidy">Re-tidy with Claude</button>':''}</div>
+  <div class="acts"><button type="button" id="copy-idea">Copy idea</button>${!i.ex&&ai&&i.raw?'<button type="button" id="retidy">Re-tidy</button>':''}</div>
   <a class="insta" href="https://www.instagram.com/explore/search/keyword/?q=${encodeURIComponent(i.title||i.raw||'')}" target="_blank" rel="noopener"><span class="at">@</span><span>Find it on Instagram</span><em>↗</em></a>
   ${i.ex?'':'<div class="danger"><button type="button" id="shred">SHRED THIS IDEA</button></div>'}`;
 }

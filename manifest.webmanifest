@@ -1,7 +1,7 @@
 {
   "name": "Idea Dump",
   "short_name": "Idea Dump",
-  "description": "Dump ideas fast by typing or talking. Claude tidies each one.",
+  "description": "Dump ideas fast by typing or talking. Gemini tidies each one.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

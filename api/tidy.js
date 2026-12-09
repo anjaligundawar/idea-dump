@@ -1,15 +1,41 @@
 // Serverless function on Vercel: POST /api/tidy
-// Turns a raw idea into { title, category, points } with Claude.
-// Needs ANTHROPIC_API_KEY. Optional APP_PASSCODE keeps strangers from using your key.
-import Anthropic from "@anthropic-ai/sdk";
-
-const client = new Anthropic(); // reads ANTHROPIC_API_KEY from the environment
+// Turns a raw idea into { title, category, points } with Google Gemini.
+// Needs GEMINI_API_KEY. Optional APP_PASSCODE keeps strangers from using your key.
+// Optional GEMINI_MODEL to pick a different model.
 
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
+async function askGemini(key, model, prompt, schema) {
+  const body = { contents: [{ parts: [{ text: prompt }] }] };
+  if (schema) {
+    body.generationConfig = {
+      responseFormat: { text: { mimeType: "APPLICATION_JSON", schema } },
+    };
+  }
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify(body),
+    }
+  );
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data?.error?.message || `Gemini error ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+  const text = (data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
+  const match = text.match(/\{[\s\S]*\}/);
+  if (!match) throw new Error("Gemini returned no JSON");
+  return JSON.parse(match[0]);
+}
+
 export async function POST(request) {
-  if (!process.env.ANTHROPIC_API_KEY) return json({ error: "AI is not set up yet" }, 503);
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return json({ error: "AI is not set up yet" }, 503);
   const code = process.env.APP_PASSCODE;
   if (code && request.headers.get("x-app-code") !== code) return json({ error: "Wrong passcode" }, 401);
 
@@ -27,40 +53,30 @@ export async function POST(request) {
     .slice(0, 6);
   if (!categories.length) categories = ["Recipe", "Decoration", "Tech", "Fitness", "Custom"];
 
+  const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+  const prompt = `You tidy a raw idea someone dumped into an ideas app. Do not change its meaning or add new ideas.
+Return JSON only: {"title": string of at most 6 words, "category": one of ${JSON.stringify(categories)}, "points": array of 2 to 5 short points (max 10 words each) that restate what they said}.
+Raw idea: """${raw.replace(/"""/g, "")}"""`;
+  const schema = {
+    type: "object",
+    properties: {
+      title: { type: "string" },
+      category: { type: "string", enum: categories },
+      points: { type: "array", items: { type: "string" } },
+    },
+    required: ["title", "category", "points"],
+  };
+
   try {
-    const response = await client.beta.messages.create({
-      model: process.env.CLAUDE_MODEL || "claude-opus-5-5",
-      max_tokens: 2000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: {
-        effort: "low",
-        format: {
-          type: "json_schema",
-          schema: {
-            type: "object",
-            properties: {
-              title: { type: "string" },
-              category: { type: "string", enum: categories },
-              points: { type: "array", items: { type: "string" } },
-            },
-            required: ["title", "category", "points"],
-            additionalProperties: false,
-          },
-        },
-      },
-      messages: [
-        {
-          role: "user",
-          content: `You tidy a raw idea someone dumped into an ideas app. Do not change its meaning or add new ideas.
-Give a title of at most 6 words, pick the best category, and write 2 to 5 short points (max 10 words each) that restate what they said.
-Raw idea: """${raw.replace(/"""/g, "")}"""`,
-        },
-      ],
-    });
-    if (response.stop_reason === "refusal") return json({ error: "Claude declined" }, 422);
-    const text = response.content.find((b) => b.type === "text")?.text;
-    return json(JSON.parse(text));
+    let out;
+    try {
+      out = await askGemini(key, model, prompt, schema);
+    } catch (err) {
+      // If this model or API version rejects the schema settings, ask again with the prompt alone.
+      if (err.status !== 400) throw err;
+      out = await askGemini(key, model, prompt, null);
+    }
+    return json(out);
   } catch (err) {
     console.error(err);
     return json({ error: "Tidy failed" }, 502);
