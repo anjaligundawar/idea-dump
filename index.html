@@ -301,12 +301,8 @@ const LS='ideaDossier.v1';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=ms=>{const d=new Date(ms);return String(d.getDate()).padStart(2,'0')+' '+MON[d.getMonth()]};
-const day=864e5,now=Date.now();
-const EXAMPLES=[
- {id:'ex1',ex:1,title:'Forgiving habit streak app',category:'Tech',points:['Earn one grace day per week','Show the streak as a calendar','Nudge the morning after a miss'],raw:'app where streaks dont reset if u miss 1 day',starred:true,created:now-2*day},
- {id:'ex2',ex:1,title:'Chilli oil noodles, 10 min',category:'Recipe',points:['Garlic, chilli flakes, hot oil','Toss with soy and black vinegar','Top with spring onion'],raw:'that chilli oil noodle thing from the reel',starred:false,created:now-5*day},
- {id:'ex3',ex:1,title:'Pegboard wall over the desk',category:'Decoration',points:['Paint it soft grey','Hooks for headphones and cables','Small shelf for plants'],raw:'pegboard above desk??',starred:false,created:now-9*day}
-];
+
+const EXAMPLES=[];
 let st={ideas:[],names:CATS0.slice(),sort:{home:'latest',list:'latest'}};
 try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s){st.ideas=s.ideas||[];if(s.names)st.names=s.names;if(s.sort)st.sort=s.sort}}catch(e){}
 let ai=true,dict=null;
@@ -337,7 +333,7 @@ function card(i){
 let listCat=null;
 function renderHome(){
  const a=sorted(shown(),'home').slice(0,6);
- $('#feed-home').innerHTML=a.map(card).join('')+(st.ideas.length?'':'<div class="empty"><b>Nothing filed yet</b><span>These three are examples. Dump off your first idea above and they disappear.</span></div>');
+ $('#feed-home').innerHTML=a.map(card).join('')+(st.ideas.length?'':'<div class="empty"><b>Nothing filed yet</b><span>Type or talk your first idea into the box above. It lands right here.</span></div>');
  $('[data-sort=home] b').textContent=st.sort.home;
 }
 function renderList(){
